@@ -1,0 +1,1186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Road to Tender Hearts — Chronological Scene Viewer</title>
+  <style>
+    :root {
+      --bg: #FAF6F0;
+      --surface: #FFFFFF;
+      --surface-alt: #F3ECE1;
+      --ink: #1E1B18;
+      --ink-muted: #5C544B;
+      --accent: #C85A32;
+      --accent-dark: #A14220;
+      --gold: #D99B26;
+      --sage: #4E6E58;
+      --border: #E3D9CA;
+      --shadow: 0 12px 32px rgba(30, 27, 24, 0.08);
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--ink);
+      line-height: 1.65;
+    }
+
+    /* Top Reading Progress Bar */
+    .progress-track {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 4px;
+      background: rgba(30, 27, 24, 0.08);
+      z-index: 1000;
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--gold), var(--sage));
+      transition: width 0.1s ease-out;
+    }
+
+    /* Hero Header */
+    header.hero {
+      background: linear-gradient(180deg, #F2E8D9 0%, var(--bg) 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 4.5rem 1.5rem 3rem;
+      text-align: center;
+    }
+
+    .eyebrow {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: rgba(200, 90, 50, 0.1);
+      padding: 0.35rem 0.9rem;
+      border-radius: 999px;
+      margin-bottom: 1rem;
+    }
+
+    h1 {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(2.1rem, 4.5vw, 3.35rem);
+      font-weight: 700;
+      line-height: 1.15;
+      color: var(--ink);
+      max-width: 820px;
+      margin: 0 auto 0.75rem;
+    }
+
+    .subtitle {
+      font-size: 1.08rem;
+      color: var(--ink-muted);
+      max-width: 680px;
+      margin: 0 auto 1.75rem;
+    }
+
+    .stats-row {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+      font-size: 0.88rem;
+      color: var(--ink-muted);
+    }
+
+    .stat-pill {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 0.4rem 0.95rem;
+      border-radius: 999px;
+      font-weight: 500;
+    }
+
+    /* Sticky Toolbar */
+    nav.toolbar {
+      position: sticky;
+      top: 4px;
+      z-index: 900;
+      background: rgba(250, 246, 240, 0.94);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 0.85rem 1.5rem;
+    }
+
+    .toolbar-inner {
+      max-width: 1080px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .filter-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      align-items: center;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 0.84rem;
+      font-weight: 600;
+      padding: 0.45rem 0.85rem;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .btn.active {
+      background: var(--ink);
+      color: #FFFFFF;
+      border-color: var(--ink);
+    }
+
+    .btn-accent {
+      background: var(--accent);
+      color: #FFFFFF;
+      border-color: var(--accent);
+    }
+
+    .btn-accent:hover {
+      background: var(--accent-dark);
+      color: #FFFFFF;
+    }
+
+    select.char-select {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 0.84rem;
+      font-weight: 600;
+      padding: 0.45rem 0.85rem;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    /* Main Timeline Container */
+    main.timeline {
+      max-width: 1020px;
+      margin: 2.5rem auto 5rem;
+      padding: 0 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 3.25rem;
+    }
+
+    /* Scene Card */
+    article.scene-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    article.scene-card.hidden {
+      display: none;
+    }
+
+    .scene-header {
+      padding: 1.5rem 1.75rem 1.15rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .scene-meta {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+    }
+
+    .scene-index {
+      font-family: Georgia, serif;
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: #FFFFFF;
+      background: var(--accent);
+      padding: 0.2rem 0.65rem;
+      border-radius: 6px;
+    }
+
+    .scene-chapter {
+      font-weight: 700;
+      font-size: 0.92rem;
+      color: var(--ink);
+    }
+
+    .scene-part {
+      font-size: 0.82rem;
+      color: var(--sage);
+      font-weight: 600;
+    }
+
+    .scene-location {
+      font-size: 0.84rem;
+      color: var(--ink-muted);
+      font-style: italic;
+    }
+
+    .scene-title-block {
+      padding: 1.15rem 1.75rem 0;
+    }
+
+    .scene-title {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(1.3rem, 2.5vw, 1.68rem);
+      line-height: 1.25;
+      color: var(--ink);
+      margin-bottom: 0.5rem;
+    }
+
+    .media-stage {
+      padding: 1.15rem 1.75rem;
+    }
+
+    .media-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1rem;
+    }
+
+    .media-grid.dual {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    @media (max-width: 768px) {
+      .media-grid.dual {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .photo-frame {
+      position: relative;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #141210;
+      border: 1px solid var(--border);
+      cursor: zoom-in;
+    }
+
+    .photo-frame img {
+      display: block;
+      width: 100%;
+      height: auto;
+      object-fit: cover;
+      transition: transform 0.35s ease;
+    }
+
+    .photo-frame:hover img {
+      transform: scale(1.012);
+    }
+
+    .frame-badge {
+      position: absolute;
+      bottom: 0.75rem;
+      left: 0.75rem;
+      background: rgba(20, 18, 16, 0.78);
+      color: #FAF6F0;
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 0.28rem 0.65rem;
+      border-radius: 6px;
+      backdrop-filter: blur(4px);
+    }
+
+    .scene-body {
+      padding: 0.25rem 1.75rem 1.65rem;
+    }
+
+    .scene-caption {
+      font-size: 1.02rem;
+      color: #2E2924;
+      margin-bottom: 1rem;
+    }
+
+    .scene-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding-top: 0.85rem;
+      border-top: 1px dashed var(--border);
+    }
+
+    .char-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+
+    .char-tag {
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: var(--surface-alt);
+      color: var(--ink-muted);
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+    }
+
+    /* Opening Aerial Card Special Fallback & Upload Controls */
+    .aerial-fallback {
+      background: linear-gradient(135deg, #1E3228 0%, #2C4A3B 45%, #8D492A 100%);
+      color: #FAF6F0;
+      padding: 2.25rem 2rem;
+      border-radius: 12px;
+      text-align: center;
+    }
+
+    .aerial-fallback svg {
+      max-width: 100%;
+      height: auto;
+      border-radius: 10px;
+      margin-bottom: 1.25rem;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+    }
+
+    .upload-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: var(--gold);
+      color: #1E1B18;
+      font-weight: 700;
+      font-size: 0.86rem;
+      padding: 0.55rem 1.1rem;
+      border-radius: 999px;
+      cursor: pointer;
+      margin-top: 0.75rem;
+      transition: transform 0.15s ease;
+    }
+
+    .upload-label:hover {
+      transform: translateY(-1px);
+    }
+
+    /* Lightbox Modal */
+    .lightbox {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(16, 14, 12, 0.94);
+      z-index: 2000;
+      padding: 1.5rem;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .lightbox.open {
+      display: flex;
+    }
+
+    .lightbox img {
+      max-width: 92vw;
+      max-height: 76vh;
+      border-radius: 10px;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.65);
+    }
+
+    .lightbox-caption {
+      color: #FAF6F0;
+      max-width: 780px;
+      text-align: center;
+      margin-top: 1rem;
+    }
+
+    .lightbox-caption h3 {
+      font-family: Georgia, serif;
+      font-size: 1.2rem;
+      margin-bottom: 0.3rem;
+    }
+
+    .lightbox-caption p {
+      font-size: 0.92rem;
+      color: #D4CBC0;
+    }
+
+    .lightbox-controls {
+      position: fixed;
+      top: 1.25rem;
+      right: 1.5rem;
+      display: flex;
+      gap: 0.6rem;
+    }
+
+    .lb-btn {
+      background: rgba(255, 255, 255, 0.14);
+      color: #FFFFFF;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      padding: 0.45rem 0.9rem;
+      border-radius: 999px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .lb-btn:hover {
+      background: rgba(255, 255, 255, 0.28);
+    }
+
+    footer.page-footer {
+      text-align: center;
+      padding: 2.5rem 1.25rem 4rem;
+      border-top: 1px solid var(--border);
+      color: var(--ink-muted);
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="progress-track"><div class="progress-bar" id="progressBar"></div></div>
+
+  <header class="hero">
+    <span class="eyebrow">Annie Hartnett · Visual Storyboard &amp; Scene Archive</span>
+    <h1>The Road to Tender Hearts</h1>
+    <p class="subtitle">
+      A chronological long-page scene viewer following PJ Halliday, Pancakes, Luna, Ollie, and Sophie from the cranberry bogs of Pondville, Massachusetts across America to Tucson, Arizona—and back home again.
+    </p>
+    <div class="stats-row">
+      <span class="stat-pill">21 Chronological Scenes</span>
+      <span class="stat-pill">20 Photorealistic Film Stills + Aerial Opening</span>
+      <span class="stat-pill">8 Cover-Style Gouache Illustrations Included</span>
+    </div>
+  </header>
+
+  <nav class="toolbar" aria-label="Scene navigation and filters">
+    <div class="toolbar-inner">
+      <div class="filter-group" id="partFilters">
+        <button class="btn active" data-part="all">All Scenes (21)</button>
+        <button class="btn" data-part="part1">Part I: Pondville</button>
+        <button class="btn" data-part="part2">Part II: Road Trip</button>
+        <button class="btn" data-part="part3">Part III: Tender Hearts</button>
+      </div>
+
+      <div class="filter-group">
+        <select class="char-select" id="charFilter" aria-label="Filter by character">
+          <option value="all">All Characters</option>
+          <option value="PJ Halliday">PJ Halliday</option>
+          <option value="Pancakes">Pancakes</option>
+          <option value="Luna Meeklin">Luna Meeklin</option>
+          <option value="Ollie Meeklin">Ollie Meeklin</option>
+          <option value="Sophie Halliday">Sophie Halliday</option>
+          <option value="Ivy">Ivy</option>
+          <option value="Fred Sharp">Fred Sharp</option>
+          <option value="Michelle Cobb">Michelle Cobb</option>
+          <option value="Kate Halliday">Kate Halliday</option>
+          <option value="Big Kevin">Big Kevin</option>
+          <option value="Mark Stackpole">Mark Stackpole</option>
+          <option value="Dr. Gust">Dr. Gust</option>
+          <option value="Belinda Bell">Belinda Bell</option>
+        </select>
+
+        <button class="btn btn-accent" id="toggleAllIllus" title="Show or hide cover-style gouache illustrations alongside photorealistic stills">
+          Compare Cover-Style Illustrations
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="timeline" id="timeline">
+    <!-- 00: Opening Aerial Establishing Scene -->
+    <article class="scene-card" data-part="part1" data-characters="PJ Halliday,Pancakes">
+      <div class="scene-header">
+        <div class="scene-meta">
+          <span class="scene-index">00</span>
+          <span class="scene-chapter">Prologue · Opening Establishing View</span>
+          <span class="scene-part">Part I · Pondville, Massachusetts</span>
+        </div>
+        <span class="scene-location">Pondville &amp; The Cranberry Bogs · Spring 2014</span>
+      </div>
+      <div class="scene-title-block">
+        <h2 class="scene-title">Aerial View of Pondville, Clear Pond, and the Cranberry Bogs</h2>
+      </div>
+      <div class="media-stage">
+        <div class="photo-frame" id="aerialFrame" onclick="openLightboxFromEl(this)">
+          <img
+            id="aerialImg"
+            src="images/photorealistic/00_aerial_pondville.jpg"
+            alt="Aerial view of Pondville, Massachusetts and the flooded cranberry bogs"
+            onerror="handleMissingAerial()"
+          />
+          <span class="frame-badge">Opening Aerial Establishing Shot</span>
+        </div>
+
+        <div class="aerial-fallback" id="aerialFallback" style="display:none;">
+          <svg viewBox="0 0 960 420" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Aerial map of Pondville and the cranberry bogs">
+            <defs>
+              <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#243B31"/>
+                <stop offset="55%" stop-color="#3B5B4A"/>
+                <stop offset="100%" stop-color="#7B432B"/>
+              </linearGradient>
+            </defs>
+            <rect width="960" height="420" fill="url(#sky)"/>
+            <!-- Clear Pond -->
+            <path d="M120,120 Q230,70 330,125 Q390,175 310,235 Q210,260 130,210 Q85,170 120,120 Z" fill="#4D7C8A" opacity="0.88"/>
+            <text x="225" y="168" fill="#FAF6F0" font-family="Georgia, serif" font-size="18" text-anchor="middle" font-style="italic">Clear Pond</text>
+            <!-- Flooded Cranberry Bogs -->
+            <rect x="440" y="185" width="145" height="90" rx="8" fill="#9E3B33" stroke="#D9C7A3" stroke-width="4"/>
+            <rect x="600" y="185" width="145" height="90" rx="8" fill="#87302A" stroke="#D9C7A3" stroke-width="4"/>
+            <rect x="440" y="290" width="145" height="90" rx="8" fill="#87302A" stroke="#D9C7A3" stroke-width="4"/>
+            <rect x="600" y="290" width="145" height="90" rx="8" fill="#A84239" stroke="#D9C7A3" stroke-width="4"/>
+            <text x="592" y="168" fill="#FAF6F0" font-family="Georgia, serif" font-size="17" text-anchor="middle">Flooded Cranberry Bogs · Town Border</text>
+            <!-- Winding Country Road -->
+            <path d="M60,370 C180,310 310,295 415,245 C520,195 660,115 890,85" fill="none" stroke="#E5D8C0" stroke-width="7" stroke-linecap="round"/>
+            <path d="M60,370 C180,310 310,295 415,245 C520,195 660,115 890,85" fill="none" stroke="#D99B26" stroke-width="2" stroke-dasharray="10 8"/>
+            <circle cx="385" cy="258" r="7" fill="#D99B26"/>
+            <text x="385" y="286" fill="#FAF6F0" font-family="sans-serif" font-size="13" font-weight="bold" text-anchor="middle">Clear Pond Rd · PJ’s House</text>
+            <circle cx="775" cy="108" r="7" fill="#C85A32"/>
+            <text x="775" y="136" fill="#FAF6F0" font-family="sans-serif" font-size="13" font-weight="bold" text-anchor="middle">Leaving Pondville · Be Careful Out There!</text>
+          </svg>
+          <p style="font-size:0.95rem; max-width:640px; margin:0 auto;">
+            <strong>Aerial Establishing Slot:</strong> Drop your saved aerial image into <code>images/photorealistic/00_aerial_pondville.jpg</code> (or select any local image file below to display it immediately at the top of this viewer).
+          </p>
+          <label class="upload-label">
+            Load Local Aerial Photo File…
+            <input type="file" accept="image/*" style="display:none;" onchange="loadCustomAerial(event)" />
+          </label>
+        </div>
+      </div>
+      <div class="scene-body">
+        <p class="scene-caption">
+          High above Pondville—“a small town in the armpit of Massachusetts”—the winding road runs past Clear Pond, the cranberry juice factory, and the geometric flooded cranberry bogs where Pancakes walks toward the town border sign reading <em>Leaving Pondville — Be careful out there!</em>
+        </p>
+        <div class="scene-footer">
+          <div class="char-tags">
+            <span class="char-tag">Setting: Pondville, MA</span>
+            <span class="char-tag">Clear Pond &amp; Cranberry Bogs</span>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <!-- Dynamic Scenes Container -->
+    <div id="scenesContainer" style="display:flex; flex-direction:column; gap:3.25rem;"></div>
+  </main>
+
+  <footer class="page-footer">
+    <p><strong>The Road to Tender Hearts</strong> by Annie Hartnett · Chronological Scene Viewer Archive</p>
+  </footer>
+
+  <!-- Lightbox Modal -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Full-size scene viewer">
+    <div class="lightbox-controls">
+      <button class="lb-btn" onclick="stepLightbox(-1)">← Prev</button>
+      <button class="lb-btn" onclick="stepLightbox(1)">Next →</button>
+      <button class="lb-btn" onclick="closeLightbox()">Close (Esc)</button>
+    </div>
+    <img id="lbImg" src="" alt="" />
+    <div class="lightbox-caption">
+      <h3 id="lbTitle"></h3>
+      <p id="lbDesc"></p>
+    </div>
+  </div>
+
+  <script>
+    const SCENES = [
+  {
+    "num": "01",
+    "chapter": "Chapter 1",
+    "part": "part1",
+    "part_label": "Part I \u00b7 An Ancient Knowledge",
+    "location": "Pondville Nursing Home \u00b7 Pondville, Massachusetts",
+    "title": "Dr. Gust and Pancakes in the Nursing Home Office",
+    "caption": "Fifty-seven-year-old Dr. Gust stands nervously beside his desk while Pancakes\u2014the two-year-old light-orange tabby therapy cat who learned to read Russian literature from a resident and senses impending death\u2014sits curled up on the computer keyboard, purring contentedly with a tiny drop of drool on his chin.",
+    "characters": [
+      "Dr. Gust",
+      "Pancakes"
+    ],
+    "photo_src": "input_file_21.png",
+    "photo_name": "01_ch01_dr_gust_and_pancakes.png",
+    "illus_src": "input_file_0.png",
+    "illus_name": "01_ch01_dr_gust_and_pancakes_illus.png"
+  },
+  {
+    "num": "02",
+    "chapter": "Chapter 2",
+    "part": "part1",
+    "part_label": "Part I \u00b7 An Ancient Knowledge",
+    "location": "Ivy & Fred\u2019s House on the Pond \u00b7 Pondville, Massachusetts",
+    "title": "Morning Breakfast with PJ Halliday, Ivy, and Fred Sharp",
+    "caption": "On their final morning together before Ivy and retired judge Fred Sharp depart for a four-month bird-watching trip to Alaska, PJ reads The South Coast Daily Sun\u2014with a large rectangular hole Ivy cut out of the front page to spare his weak heart\u2014while Ivy serves scrambled eggs and toast.",
+    "characters": [
+      "PJ Halliday",
+      "Ivy",
+      "Fred Sharp"
+    ],
+    "photo_src": "input_file_22.png",
+    "photo_name": "02_ch02_breakfast_pj_ivy_fred.png",
+    "illus_src": "input_file_1.png",
+    "illus_name": "02_ch02_breakfast_pj_ivy_fred_illus.png"
+  },
+  {
+    "num": "03",
+    "chapter": "Chapter 3",
+    "part": "part1",
+    "part_label": "Part I \u00b7 An Ancient Knowledge",
+    "location": "The Meeklin Home on Deerfield Lane \u00b7 Pondville, Massachusetts",
+    "title": "Morning on Deerfield Lane with Elaine, Frank, Luna, and Ollie Meeklin",
+    "caption": "On the morning of May 1, 2014, Elaine Meeklin sits motionless at the kitchen table in her fuzzy pink bathrobe staring intently at her twenty-eight-year-old husband, Officer Frank Meeklin, as he brushes white powdered donut sugar off his police uniform while ten-year-old Luna and nine-year-old Ollie prepare for school.",
+    "characters": [
+      "Elaine Meeklin",
+      "Officer Frank Meeklin",
+      "Luna Meeklin",
+      "Ollie Meeklin"
+    ],
+    "photo_src": "input_file_23.png",
+    "photo_name": "03_ch03_meeklin_kitchen_morning.png",
+    "illus_src": "input_file_2.png",
+    "illus_name": "03_ch03_meeklin_kitchen_morning_illus.png"
+  },
+  {
+    "num": "04",
+    "chapter": "Chapter 8",
+    "part": "part1",
+    "part_label": "Part I \u00b7 An Ancient Knowledge",
+    "location": "Clear Pond Road \u00b7 Pondville, Massachusetts",
+    "title": "Belinda Bell Delivers Ollie and Luna to PJ and Pancakes",
+    "caption": "DCF social worker Belinda Bell arrives in her white transport van on the front lawn of PJ\u2019s brown-shingled Cape Cod house on Clear Pond Road, introducing Luna (in her leopard-print fake-fur coat, holding a blue raspberry slushie and her mother\u2019s big pink purse) and Ollie (in his ketchup-bottle T-shirt, holding a cherry red slushie) beside black trash bags of clothes.",
+    "characters": [
+      "PJ Halliday",
+      "Pancakes",
+      "Belinda Bell",
+      "Luna Meeklin",
+      "Ollie Meeklin"
+    ],
+    "photo_src": "input_file_24.png",
+    "photo_name": "04_ch08_belinda_bell_delivery.png",
+    "illus_src": "input_file_3.png",
+    "illus_name": "04_ch08_belinda_bell_delivery_illus.png"
+  },
+  {
+    "num": "05",
+    "chapter": "Chapter 10",
+    "part": "part1",
+    "part_label": "Part I \u00b7 An Ancient Knowledge",
+    "location": "Cranberry Bogs at the Edge of Pondville \u00b7 Massachusetts",
+    "title": "PJ Halliday and Pancakes on the Stone Memorial Bench",
+    "caption": "Wearing his late daughter Kate\u2019s blue Varsity Girls Softball cap for the first time, PJ walks two miles to the edge of Pondville and sits quietly on the weathered stone memorial bench overlooking the moonlit, rain-flooded cranberry bogs, joined by Pancakes.",
+    "characters": [
+      "PJ Halliday",
+      "Pancakes"
+    ],
+    "photo_src": "input_file_8.png",
+    "photo_name": "05_ch10_cranberry_bog_bench.png",
+    "illus_src": null,
+    "illus_name": null
+  },
+  {
+    "num": "06",
+    "chapter": "Chapter 15 \u00b7 Day One (Tuesday)",
+    "part": "part2",
+    "part_label": "Part II \u00b7 Leaving Pondville",
+    "location": "Niagara Falls Visitor Overlook \u00b7 New York",
+    "title": "PJ, Pancakes, Sophie, Ollie, and Luna Overlooking Niagara Falls",
+    "caption": "Standing along the viewing railing beside the \u201cDon\u2019t Jump!\u201d sign above the roaring cascades of Niagara Falls, PJ holds Pancakes on a harness and leash alongside his twenty-six-year-old daughter Sophie, Ollie, and Luna\u2014who clutches soap opera actor Mark Stackpole\u2019s glossy autographed headshot.",
+    "characters": [
+      "PJ Halliday",
+      "Pancakes",
+      "Sophie Halliday",
+      "Ollie Meeklin",
+      "Luna Meeklin"
+    ],
+    "photo_src": "input_file_26.png",
+    "photo_name": "06_ch15_niagara_falls_overlook.png",
+    "illus_src": "input_file_5.png",
+    "illus_name": "06_ch15_niagara_falls_overlook_illus.png"
+  },
+  {
+    "num": "07",
+    "chapter": "Chapter 16 \u00b7 Day One (Tuesday)",
+    "part": "part2",
+    "part_label": "Part II \u00b7 Leaving Pondville",
+    "location": "Niagara Falls Wax Museum \u00b7 New York",
+    "title": "Luna Meeklin and Abraham Lincoln at the Wax Museum",
+    "caption": "Slipping away from the group inside the Niagara Falls Wax Museum, Luna rehearses what she will say to her biological father with a six-foot-four wax figure of Abraham Lincoln\u2014reaching out to touch pinkie-to-pinkie right before his forearm snaps off into her big pink purse.",
+    "characters": [
+      "Luna Meeklin"
+    ],
+    "photo_src": "input_file_9.png",
+    "photo_name": "07_ch16_luna_abraham_lincoln.png",
+    "illus_src": null,
+    "illus_name": null
+  },
+  {
+    "num": "08",
+    "chapter": "Chapter 20 \u00b7 Day Two (Wednesday)",
+    "part": "part2",
+    "part_label": "Part II \u00b7 Leaving Pondville",
+    "location": "Pondville Police Precinct (1969 Flashback) \u00b7 Massachusetts",
+    "title": "The 1969 Pondville Jail Cell Flashback",
+    "caption": "Bleeding from his severed right pointer finger inside the Pondville precinct jail cell in 1969, eighteen-year-old PJ sits beside an elderly silver-toothed cellmate as Gene Bartlett arrives to pay his bail alongside Michelle Cobb\u2014a radiant \u201cvision in orange\u201d in her flower-print dress and cardigan.",
+    "characters": [
+      "PJ Halliday",
+      "Michelle Cobb"
+    ],
+    "photo_src": "input_file_20.png",
+    "photo_name": "08_ch20_1969_pondville_jail_cell.png",
+    "illus_src": null,
+    "illus_name": null
+  },
+  {
+    "num": "09",
+    "chapter": "Chapters 14 & 21 \u00b7 Day Two (Wednesday)",
+    "part": "part2",
+    "part_label": "Part II \u00b7 Leaving Pondville",
+    "location": "High School Gymnasium Mixer (1969 Flashback) \u00b7 Massachusetts",
+    "title": "PJ\u2019s Memory of Dancing with Michelle Cobb at the High School Mixer",
+    "caption": "In PJ\u2019s cherished memory from spring 1969, eighteen-year-old PJ dances beside the punch bowl with Middleborough redhead Michelle Cobb in her orange flower-print dress and cardigan while her sullen date, Ricky Fafard, glares from across the gymnasium.",
+    "characters": [
+      "PJ Halliday",
+      "Michelle Cobb"
+    ],
+    "photo_src": "input_file_27.png",
+    "photo_name": "09_ch21_1969_high_school_mixer.png",
+    "illus_src": "input_file_6.png",
+    "illus_name": "09_ch21_1969_high_school_mixer_illus.png"
+  },
+  {
+    "num": "10",
+    "chapter": "Chapter 26 \u00b7 Day Three (Thursday)",
+    "part": "part2",
+    "part_label": "Part II \u00b7 Leaving Pondville",
+    "location": "Big Kevin\u2019s Big Alpaca Ranch \u00b7 Exit 28, Kentucky",
+    "title": "Visiting Big Kevin and the Baby Alpacas in Kentucky",
+    "caption": "Inside his red barn in Kentucky, six-foot-six former penitentiary corrections officer Big Kevin\u2014wearing his \u201cAsk Me, I\u2019m Big Kevin!\u201d T-shirt\u2014smiles warmly as Luna and Ollie feed apple slices to fluffy baby alpacas (crias) while Sophie and PJ (holding Pancakes) look on.",
+    "characters": [
+      "Big Kevin",
+      "PJ Halliday",
+      "Pancakes",
+      "Sophie Halliday",
+      "Ollie Meeklin",
+      "Luna Meeklin"
+    ],
+    "photo_src": "input_file_28.png",
+    "photo_name": "10_ch26_big_kevin_alpacas.png",
+    "illus_src": "input_file_7.png",
+    "illus_name": "10_ch26_big_kevin_alpacas_illus.png"
+  },
+  {
+    "num": "11",
+    "chapter": "Chapter 29 \u00b7 Day Three (Thursday)",
+    "part": "part2",
+    "part_label": "Part II \u00b7 Leaving Pondville",
+    "location": "Clear Pond Road (Flashback) \u00b7 Pondville, Massachusetts",
+    "title": "PJ\u2019s Bedtime Story of Young Kate Halliday on Her Pink Bicycle",
+    "caption": "At the Golden Cherry Inn & Suites in Somewhere, Tennessee, PJ tells Ollie and Luna the bedtime story of \u201cthe first time Kate died\u201d\u2014remembering twelve-year-old Kate riding her pink bicycle in a red helmet toward Clear Pond while PJ walked behind her on foot.",
+    "characters": [
+      "Kate Halliday",
+      "PJ Halliday"
+    ],
+    "photo_src": "input_file_25.png",
+    "photo_name": "11_ch29_kate_pink_bicycle.png",
+    "illus_src": "input_file_4.png",
+    "illus_name": "11_ch29_kate_pink_bicycle_illus.png"
+  },
+  {
+    "num": "12",
+    "chapter": "Chapter 34 \u00b7 Day Four (Friday)",
+    "part": "part2",
+    "part_label": "Part II \u00b7 Leaving Pondville",
+    "location": "ESSE Purse Museum \u00b7 Little Rock, Arkansas",
+    "title": "PJ Halliday and Pancakes at the Purse Museum in Little Rock",
+    "caption": "Holding Pancakes in his arms inside the Little Rock purse museum, PJ stops short at the 1950s display case when he spots a purple velvet handbag with a silver clasp identical to the one carried by his late mother, Regina Halliday.",
+    "characters": [
+      "PJ Halliday",
+      "Pancakes"
+    ],
+    "photo_src": "input_file_17.png",
+    "photo_name": "12_ch34_little_rock_purse_museum.png",
+    "illus_src": null,
+    "illus_name": null
+  },
+  {
+    "num": "13",
+    "chapter": "Chapter 35 \u00b7 Day Four (Friday Night)",
+    "part": "part2",
+    "part_label": "Part II \u00b7 Leaving Pondville",
+    "location": "Boar\u2019s Tooth Motel \u00b7 Purity Springs, Texas",
+    "title": "Bedtime at the Boar\u2019s Tooth Motel",
+    "caption": "After Luna handcuffs PJ\u2019s wrist to the metal frame of the pullout sofa bed to keep him from wandering off at night, Sophie lies wide-awake in the queen bed sandwiched between sleeping Luna and Ollie while Pancakes curls up under PJ\u2019s blanket.",
+    "characters": [
+      "Sophie Halliday",
+      "Luna Meeklin",
+      "Ollie Meeklin",
+      "PJ Halliday",
+      "Pancakes"
+    ],
+    "photo_src": "input_file_10.png",
+    "photo_name": "13_ch35_boars_tooth_motel.png",
+    "illus_src": null,
+    "illus_name": null
+  },
+  {
+    "num": "14",
+    "chapter": "Chapter 37 \u00b7 Day Four (Friday Night)",
+    "part": "part2",
+    "part_label": "Part II \u00b7 Leaving Pondville",
+    "location": "The Half-Moon Bar \u00b7 Outside Purity Springs, Texas",
+    "title": "PJ Halliday and the Longhorn at the Half-Moon Bar",
+    "caption": "Having slipped out of his handcuffs and arrived at the wood-beamed Half-Moon Bar, PJ drinks a single Bud Light\u2014stopping at one beer for the first time in his life\u2014and trades stories about grief, loss, and fatherhood with a weathered regular known as the Longhorn.",
+    "characters": [
+      "PJ Halliday"
+    ],
+    "photo_src": "input_file_11.png",
+    "photo_name": "14_ch37_half_moon_bar_longhorn.png",
+    "illus_src": null,
+    "illus_name": null
+  },
+  {
+    "num": "15",
+    "chapter": "Chapter 40 \u00b7 Day Five (Saturday)",
+    "part": "part2",
+    "part_label": "Part II \u00b7 Leaving Pondville",
+    "location": "Sugar Land Country Club Golf Course \u00b7 Sugar Land, Texas",
+    "title": "PJ and Pancakes Facing the Golf Course Alligator",
+    "caption": "While Sophie and the kids wait inside the daytime TV meet-and-greet tent, a head-bandaged PJ walks Pancakes around the golf course pond and scoops him defensively into his arms to shoo away T. Boone Pickens, the club\u2019s massive sunning alligator.",
+    "characters": [
+      "PJ Halliday",
+      "Pancakes"
+    ],
+    "photo_src": "input_file_18.png",
+    "photo_name": "15_ch40_golf_course_alligator.png",
+    "illus_src": null,
+    "illus_name": null
+  },
+  {
+    "num": "16",
+    "chapter": "Chapter 42 \u00b7 Day Five (Saturday)",
+    "part": "part2",
+    "part_label": "Part II \u00b7 Leaving Pondville",
+    "location": "Sugar Land Country Club Parking Lot \u00b7 Sugar Land, Texas",
+    "title": "Confronting Mark and Christine Stackpole in Sugar Land",
+    "caption": "Beside Fred\u2019s red Volvo station wagon and Mark Stackpole\u2019s black tour bus, PJ holds Pancakes on his leash while Sophie presents a home DNA paternity kit to soap opera actor Mark Stackpole and his wife, Christine, as Luna and Ollie watch intently.",
+    "characters": [
+      "PJ Halliday",
+      "Pancakes",
+      "Sophie Halliday",
+      "Luna Meeklin",
+      "Ollie Meeklin",
+      "Mark Stackpole"
+    ],
+    "photo_src": "input_file_12.png",
+    "photo_name": "16_ch42_confronting_mark_stackpole.png",
+    "illus_src": null,
+    "illus_name": null
+  },
+  {
+    "num": "17",
+    "chapter": "Chapter 45 \u00b7 Day Five (Saturday)",
+    "part": "part2",
+    "part_label": "Part II \u00b7 Leaving Pondville",
+    "location": "Beechnut Galleria Mall \u00b7 Sugar Land, Texas",
+    "title": "Reunion on the Second Floor of the Beechnut Galleria Mall",
+    "caption": "Moments after Ollie pulls Pancakes back from the second-floor atrium railing, PJ and Sophie catch up to the runaway children and pull Ollie, Luna, and Pancakes into a tearful, relieved embrace.",
+    "characters": [
+      "PJ Halliday",
+      "Ollie Meeklin",
+      "Sophie Halliday",
+      "Luna Meeklin",
+      "Pancakes"
+    ],
+    "photo_src": "input_file_13.png",
+    "photo_name": "17_ch45_beechnut_galleria_reunion.png",
+    "illus_src": null,
+    "illus_name": null
+  },
+  {
+    "num": "18",
+    "chapter": "Chapter 48 \u00b7 Day Six (Sunday)",
+    "part": "part3",
+    "part_label": "Part III \u00b7 One Day Closer to the End",
+    "location": "Tender Hearts Retirement Community \u00b7 Tucson, Arizona",
+    "title": "Arriving at Tender Hearts Retirement Community in Arizona",
+    "caption": "After riding overnight from Texas in Enzo\u2019s stretch limousine and trading his head bandage for a blue silk flamingo shirt, PJ carries Pancakes in his pet carrier toward the stained-glass chapel doors with Sophie, Luna, and Ollie behind him.",
+    "characters": [
+      "PJ Halliday",
+      "Pancakes",
+      "Sophie Halliday",
+      "Luna Meeklin",
+      "Ollie Meeklin"
+    ],
+    "photo_src": "input_file_14.png",
+    "photo_name": "18_ch48_tender_hearts_arrival.png",
+    "illus_src": null,
+    "illus_name": null
+  },
+  {
+    "num": "19",
+    "chapter": "Chapter 48 \u00b7 Day Six (Sunday)",
+    "part": "part3",
+    "part_label": "Part III \u00b7 One Day Closer to the End",
+    "location": "Tender Hearts Chapel \u00b7 Tucson, Arizona",
+    "title": "Inside the Chapel at Tender Hearts Retirement Community",
+    "caption": "Sitting in the wooden chapel pew in his blue silk flamingo shirt beside Sophie, Luna, and Ollie during Ed Cobb\u2019s funeral, PJ is stunned to see both a living Michelle Cobb turning around in the aisle and a mysterious woman in a polka-dot dress, yellow silk scarf, and white gloves holding a purple velvet purse.",
+    "characters": [
+      "PJ Halliday",
+      "Sophie Halliday",
+      "Luna Meeklin",
+      "Ollie Meeklin",
+      "Michelle Cobb"
+    ],
+    "photo_src": "input_file_19.png",
+    "photo_name": "19_ch48_tender_hearts_chapel.png",
+    "illus_src": null,
+    "illus_name": null
+  },
+  {
+    "num": "20",
+    "chapter": "Chapter 53 \u00b7 Final Chapter",
+    "part": "part3",
+    "part_label": "Part III \u00b7 One Day Closer to the End",
+    "location": "Clear Pond Road \u00b7 Pondville, Massachusetts",
+    "title": "Back Home in Pondville: Pancakes Comforting Ivy",
+    "caption": "Returned home to Clear Pond Road at the end of their cross-country journey, Pancakes slips upstairs to the yellow-floral-wallpapered bedroom and curls up against a frail Ivy, bringing her warmth and comfort while Ollie and Luna jump on the trampoline outside.",
+    "characters": [
+      "Ivy",
+      "Pancakes",
+      "Luna Meeklin",
+      "Ollie Meeklin"
+    ],
+    "photo_src": "input_file_15.png",
+    "photo_name": "20_ch53_pancakes_comforting_ivy.png",
+    "illus_src": null,
+    "illus_name": null
+  }
+];
+
+    let showAllIllustrations = false;
+    let activePart = 'all';
+    let activeCharacter = 'all';
+    let lightboxItems = [];
+    let currentLbIndex = 0;
+
+    function handleMissingAerial() {
+      document.getElementById('aerialFrame').style.display = 'none';
+      document.getElementById('aerialFallback').style.display = 'block';
+    }
+
+    function loadCustomAerial(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = document.getElementById('aerialImg');
+        img.onerror = null;
+        img.src = e.target.result;
+        document.getElementById('aerialFallback').style.display = 'none';
+        document.getElementById('aerialFrame').style.display = 'block';
+        collectLightboxItems();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function renderScenes() {
+      const container = document.getElementById('scenesContainer');
+      container.innerHTML = '';
+
+      SCENES.forEach((scene, idx) => {
+        const matchesPart = activePart === 'all' || scene.part === activePart;
+        const matchesChar = activeCharacter === 'all' || scene.characters.includes(activeCharacter);
+        const isVisible = matchesPart && matchesChar;
+
+        const article = document.createElement('article');
+        article.className = 'scene-card' + (isVisible ? '' : ' hidden');
+        article.dataset.part = scene.part;
+        article.dataset.characters = scene.characters.join(',');
+
+        const hasIllus = Boolean(scene.illus_name);
+        const isDual = hasIllus && showAllIllustrations;
+
+        const charTagsHtml = scene.characters
+          .map(c => `<span class="char-tag">${c}</span>`)
+          .join('');
+
+        const toggleBtnHtml = hasIllus
+          ? `<button class="btn" onclick="toggleSingleIllus(this)" data-open="false">Compare Cover-Style Illustration</button>`
+          : '';
+
+        article.innerHTML = `
+          <div class="scene-header">
+            <div class="scene-meta">
+              <span class="scene-index">${scene.num}</span>
+              <span class="scene-chapter">${scene.chapter}</span>
+              <span class="scene-part">${scene.part_label}</span>
+            </div>
+            <span class="scene-location">${scene.location}</span>
+          </div>
+          <div class="scene-title-block">
+            <h2 class="scene-title">${scene.title}</h2>
+          </div>
+          <div class="media-stage">
+            <div class="media-grid ${isDual ? 'dual' : ''}">
+              <div class="photo-frame" onclick="openLightboxFromEl(this)" data-title="${scene.chapter} — ${scene.title}" data-desc="${scene.caption.replace(/"/g, '&quot;')}">
+                <img src="images/photorealistic/${scene.photo_name}" alt="${scene.title} (Photorealistic)" loading="lazy" />
+                <span class="frame-badge">Photorealistic Film Still</span>
+              </div>
+              ${hasIllus ? `
+              <div class="photo-frame illus-frame" style="display:${isDual ? 'block' : 'none'};" onclick="openLightboxFromEl(this)" data-title="${scene.chapter} — ${scene.title} (Cover-Style Illustration)" data-desc="${scene.caption.replace(/"/g, '&quot;')}">
+                <img src="images/illustrations/${scene.illus_name}" alt="${scene.title} (Cover-Style Illustration)" loading="lazy" />
+                <span class="frame-badge">Cover-Style Gouache Illustration</span>
+              </div>
+              ` : ''}
+            </div>
+          </div>
+          <div class="scene-body">
+            <p class="scene-caption">${scene.caption}</p>
+            <div class="scene-footer">
+              <div class="char-tags">${charTagsHtml}</div>
+              ${toggleBtnHtml}
+            </div>
+          </div>
+        `;
+
+        container.appendChild(article);
+      });
+
+      // Also filter the static 00 Aerial card
+      const aerialCard = document.querySelector('article.scene-card[data-part="part1"]');
+      if (aerialCard) {
+        const showAerial = (activePart === 'all' || activePart === 'part1') && (activeCharacter === 'all');
+        aerialCard.classList.toggle('hidden', !showAerial);
+      }
+
+      collectLightboxItems();
+    }
+
+    function toggleSingleIllus(btn) {
+      const card = btn.closest('.scene-card');
+      const grid = card.querySelector('.media-grid');
+      const illusFrame = card.querySelector('.illus-frame');
+      const isOpen = btn.dataset.open === 'true';
+      if (isOpen) {
+        grid.classList.remove('dual');
+        illusFrame.style.display = 'none';
+        btn.dataset.open = 'false';
+        btn.textContent = 'Compare Cover-Style Illustration';
+      } else {
+        grid.classList.add('dual');
+        illusFrame.style.display = 'block';
+        btn.dataset.open = 'true';
+        btn.textContent = 'Hide Illustration';
+      }
+      collectLightboxItems();
+    }
+
+    function collectLightboxItems() {
+      lightboxItems = [];
+      document.querySelectorAll('.scene-card:not(.hidden) .photo-frame').forEach(frame => {
+        if (frame.style.display === 'none') return;
+        const img = frame.querySelector('img');
+        if (!img || !img.getAttribute('src')) return;
+        lightboxItems.push({
+          src: img.src,
+          title: frame.dataset.title || img.alt || 'Scene',
+          desc: frame.dataset.desc || ''
+        });
+      });
+    }
+
+    function openLightboxFromEl(frameEl) {
+      collectLightboxItems();
+      const img = frameEl.querySelector('img');
+      if (!img) return;
+      const idx = lightboxItems.findIndex(item => item.src === img.src);
+      currentLbIndex = idx >= 0 ? idx : 0;
+      updateLightbox();
+      document.getElementById('lightbox').classList.add('open');
+    }
+
+    function updateLightbox() {
+      if (!lightboxItems.length) return;
+      const item = lightboxItems[currentLbIndex];
+      document.getElementById('lbImg').src = item.src;
+      document.getElementById('lbTitle').textContent = item.title;
+      document.getElementById('lbDesc').textContent = item.desc;
+    }
+
+    function stepLightbox(delta) {
+      if (!lightboxItems.length) return;
+      currentLbIndex = (currentLbIndex + delta + lightboxItems.length) % lightboxItems.length;
+      updateLightbox();
+    }
+
+    function closeLightbox() {
+      document.getElementById('lightbox').classList.remove('open');
+    }
+
+    document.addEventListener('keydown', (e) => {
+      const lb = document.getElementById('lightbox');
+      if (!lb.classList.contains('open')) return;
+      if (e.key === 'Escape') closeLightbox();
+      if (e.key === 'ArrowRight') stepLightbox(1);
+      if (e.key === 'ArrowLeft') stepLightbox(-1);
+    });
+
+    document.getElementById('partFilters').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-part]');
+      if (!btn) return;
+      document.querySelectorAll('#partFilters .btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      activePart = btn.dataset.part;
+      renderScenes();
+    });
+
+    document.getElementById('charFilter').addEventListener('change', (e) => {
+      activeCharacter = e.target.value;
+      renderScenes();
+    });
+
+    document.getElementById('toggleAllIllus').addEventListener('click', (e) => {
+      showAllIllustrations = !showAllIllustrations;
+      e.target.textContent = showAllIllustrations
+        ? 'Show Photorealistic Stills Only'
+        : 'Compare Cover-Style Illustrations';
+      renderScenes();
+    });
+
+    window.addEventListener('scroll', () => {
+      const scrollTop = window.scrollY;
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      const pct = docHeight > 0 ? Math.min(100, Math.max(0, (scrollTop / docHeight) * 100)) : 0;
+      document.getElementById('progressBar').style.width = pct + '%';
+    });
+
+    renderScenes();
+  </script>
+</body>
+</html>
